@@ -205,6 +205,9 @@ def register():
             return
         from utils.common import default_styles, sanitize_filename, _default_transcription_language
         ui.add_head_html(default_styles)
+        # Apply the saved colour theme to the outer shell too (None = auto/follow
+        # system); without this it falls back to ui.run's default (light).
+        ui.dark_mode(app.storage.user.get("dark_mode", None)).bind_value(app.storage.user, "dark_mode")
         ui.add_head_html('<style>.nicegui-content{padding:0!important} .upload-overlay{position:fixed;inset:0;z-index:5000;background:#0005;align-items:center;justify-content:center}</style>')
         parsed = urlsplit(view)
         if parsed.scheme or parsed.netloc or not parsed.path.startswith('/') or parsed.path in ('/', '/workspace', '/logout'):
