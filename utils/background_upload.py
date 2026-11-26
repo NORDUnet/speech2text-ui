@@ -208,7 +208,11 @@ def register():
         # Apply the saved colour theme to the outer shell too (None = auto/follow
         # system); without this it falls back to ui.run's default (light).
         ui.dark_mode(app.storage.user.get("dark_mode", None)).bind_value(app.storage.user, "dark_mode")
-        ui.add_head_html('<style>.nicegui-content{padding:0!important} .upload-overlay{position:fixed;inset:0;z-index:5000;background:#0005;align-items:center;justify-content:center}</style>')
+        ui.add_head_html('<style>.nicegui-content{padding:0!important} .upload-overlay{position:fixed;inset:0;z-index:5000;background:#0005;align-items:center;justify-content:center}'
+                         # Uploader header coloured here rather than via Quasar color props, whose
+                         # classes cannot be overridden for dark mode. Light values match grey-2/grey-9.
+                         ' .upload-picker .q-uploader__header{background-color:#f5f5f5;color:#424242}'
+                         ' .body--dark .upload-picker .q-uploader__header{background-color:var(--color-control-bg);color:var(--color-text-primary)}</style>')
         parsed = urlsplit(view)
         if parsed.scheme or parsed.netloc or not parsed.path.startswith('/') or parsed.path in ('/', '/workspace', '/logout'):
             view = '/home'
@@ -262,8 +266,8 @@ def register():
 
                 uploader = ui.upload(label='Choose files', on_upload=receive, multiple=True, auto_upload=False,
                                      max_files=5, max_file_size=settings.MAX_UPLOAD_BYTES,
-                                     on_rejected=lambda: ui.notify(upload_limits + " Use a supported audio or video format.", type="warning")).classes('w-full')
-                uploader.props('flat bordered color=grey-2 text-color=grey-9 hide-upload-btn accept=.mp3,.wav,.flac,.mp4,.mkv,.avi,.m4a,.aiff,.aif,.mov,.ogg,.opus,.webm,.wma,.mpg,.mpeg')
+                                     on_rejected=lambda: ui.notify(upload_limits + " Use a supported audio or video format.", type="warning")).classes('w-full upload-picker')
+                uploader.props('flat bordered hide-upload-btn accept=.mp3,.wav,.flac,.mp4,.mkv,.avi,.m4a,.aiff,.aif,.mov,.ogg,.opus,.webm,.wma,.mpg,.mpeg')
 
                 uploader.add_slot('header', r"""
                     <div class="row items-center full-width q-pa-sm">
@@ -351,6 +355,9 @@ def register():
                             user_storage['upload_defaults'] = {key: options[key] for key in ('output_format', 'verbatim')}
                         overlay.set_visibility(False)
                         await ui.run_javascript(f'window.scribeUploading = true; getElement({uploader.id}).$refs.qRef.upload();')
+                        # Retention matches the backend's Job.deletion_date default (7 days).
+                        ui.notify('Files are automatically deleted after 7 days.',
+                                  icon='schedule', position='bottom', timeout=6000)
                     except ValueError as error:
                         ui.notify(str(error), type='warning')
                     finally:
