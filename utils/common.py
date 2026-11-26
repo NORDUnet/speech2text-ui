@@ -156,26 +156,34 @@ default_styles = """
             --color-danger: #d32f2f;
         }
         /* ── Theme variables (dark) ── */
+        /* Softened "slate" palette, shared with the files table, caption cards
+           and review panel (static/*.css): no pure black surfaces or pure white
+           text, which made dark mode glare. */
         .body--dark {
-            --color-bg-page: #121212;
-            --color-bg-surface: #000000;
-            --color-bg-surface-alt: #181818;
-            --color-bg-hover: #333333;
-            --color-control-bg: #2d2d2d;
-            --color-header-bg: #1e1e1e;
-            --color-text-primary: #ffffff;
-            --color-text-muted: #b0b0b0;
+            --color-bg-page: #111316;
+            --color-bg-surface: #15181c;
+            --color-bg-surface-alt: #15181c;
+            --color-bg-hover: #252a31;
+            --color-control-bg: #20242a;
+            --color-header-bg: #15181c;
+            --color-text-primary: #e5e7eb;
+            --color-text-muted: #a9b0bb;
+            /* Quasar's own dark surfaces (menus, dialogs, inputs) and body text. */
+            --q-dark-page: var(--color-bg-page);
+            --q-dark: #1d2025;
+            color: var(--color-text-primary);
             /* Tailwind v4 builds .text-gray-N as `color: var(--color-gray-N)`
                inside a cascade @layer, so a scoped property override is
-               unreliable. Redefining the variables globally in dark mode makes
-               every .text-gray-* render white regardless of DOM context.
+               unreliable. Redefining the variables globally in dark mode
+               recolours every .text-gray-* regardless of DOM context, keeping a
+               light-to-dim hierarchy instead of flattening everything to white.
                Shades 400-800 are used only for text here; gray-900 is also used
                as bg-gray-900, so it is recoloured scoped to text elsewhere. */
-            --color-gray-400: #ffffff;
-            --color-gray-500: #ffffff;
-            --color-gray-600: #ffffff;
-            --color-gray-700: #ffffff;
-            --color-gray-800: #ffffff;
+            --color-gray-400: #a9b0bb;
+            --color-gray-500: #a9b0bb;
+            --color-gray-600: #c9ced6;
+            --color-gray-700: #e5e7eb;
+            --color-gray-800: #e5e7eb;
             --color-brand: #5b9bd5;
             --color-accent: var(--color-nordunet-blue);
             --color-on-accent: #ffffff;
@@ -185,9 +193,9 @@ default_styles = """
             --color-primary-btn-text: #ffffff;
             --color-btn-blue-bg: #005eb8;
             --color-delete-text: #ff8a80;
-            --color-border: #5a5a5a;
-            --color-disabled-bg: #333333;
-            --color-disabled-border: #555555;
+            --color-border: #4a515c;
+            --color-disabled-bg: #2a2f36;
+            --color-disabled-border: #3a4049;
             --color-danger: #ef5350;
         }
 
@@ -259,7 +267,7 @@ default_styles = """
         .body--dark .text-gray-600,
         .body--dark .text-gray-500,
         .body--dark .text-gray-400 {
-            --color-gray-900: #ffffff;
+            --color-gray-900: var(--color-text-primary);
             color: var(--color-text-primary) !important;
         }
         /* Icons/labels whose colour is set inline to black (NiceGUI renders
@@ -380,7 +388,7 @@ default_styles = """
            property. The outline border uses currentColor, so this reveals both
            the label and the border. Light mode keeps text-black (black). */
         .body--dark .prune-btn {
-            --color-black: #ffffff;
+            --color-black: var(--color-text-primary);
             color: var(--color-text-primary) !important;
         }
         /* Row hover: brighter than Quasar's default so the hovered line clearly
@@ -388,14 +396,14 @@ default_styles = """
            Excludes selected rows so the navy selection isn't overridden. */
         .body--dark .q-table tbody tr:not(.selected):hover,
         .body--dark .q-table tbody tr:not(.selected):hover > td {
-            background-color: #454545 !important;
+            background-color: #313740 !important;
         }
         /* Toggle (e.g. the appearance Light/Dark/Auto picker) hover: same
            brighter grey as the table row hover so it clearly stands out,
            instead of Quasar's faint default. The selected segment keeps its
            blue (excluded via aria-pressed). */
         .body--dark .q-btn-toggle .q-btn:not([aria-pressed="true"]):hover {
-            background-color: #454545 !important;
+            background-color: #313740 !important;
         }
         /* Plotly charts use template="plotly_white" — a baked white background
            with dark text, jarring/illegible in dark mode. Make the chart
