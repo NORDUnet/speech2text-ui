@@ -317,7 +317,7 @@ class SRTEditor:
             self.selected_caption = None
             self.renumber_captions()
             self.update_words_per_minute()
-            self.refresh_display(force_full_refresh=True)
+            self.refresh_from(1)
             self._update_undo_redo_buttons()
             # Mark as having unsaved changes (undo is still a change from saved state)
             self.mark_as_changed()
@@ -335,7 +335,7 @@ class SRTEditor:
             self.selected_caption = None
             self.renumber_captions()
             self.update_words_per_minute()
-            self.refresh_display(force_full_refresh=True)
+            self.refresh_from(1)
             self._update_undo_redo_buttons()
             # Mark as having unsaved changes
             self.mark_as_changed()
@@ -1243,6 +1243,19 @@ class SRTEditor:
         for i, caption in enumerate(self.captions, 1):
             caption.index = i
 
+    def refresh_from(self, first_index: int = 1) -> None:
+        """Redraw the cards from first_index onwards after captions were
+        added, removed or renumbered.
+
+        A full refresh empties the caption list before the new cards are
+        mounted, and the browser then resets the scroll position to the top.
+        The incremental update keeps each card's container in place, so the
+        view stays where the user was working.
+        """
+        self.refresh_display(
+            specific_indices=set(range(max(first_index, 1), len(self.captions) + 1))
+        )
+
     def format_time_display(self, timestamp: str) -> str:
         """
         Format timestamp for display.
@@ -1575,7 +1588,7 @@ class SRTEditor:
         self.captions.insert(self.captions.index(caption) + 1, new_caption)
         self.renumber_captions()
         self.update_words_per_minute()
-        self.refresh_display(force_full_refresh=True)
+        self.refresh_from(caption.index)
         return True
 
     def split_at_cursor(self, caption: SRTCaption, text: str, cursor: int) -> bool:
@@ -1650,7 +1663,7 @@ class SRTEditor:
         self.captions.insert(caption_index + 1, new_caption)
 
         self.renumber_captions()
-        self.refresh_display(force_full_refresh=True)
+        self.refresh_from(caption.index)
         self.update_words_per_minute()
 
     def remove_caption(self, caption: SRTCaption) -> None:
@@ -1665,9 +1678,10 @@ class SRTEditor:
             # Save state before making changes
             self.save_state_for_undo()
 
+            first_index = caption.index
             self.captions.remove(caption)
             self.renumber_captions()
-            self.refresh_display(force_full_refresh=True)
+            self.refresh_from(first_index)
         else:
             ui.notify("Cannot remove the only remaining caption", type="warning")
 
@@ -1959,7 +1973,7 @@ class SRTEditor:
 
         self.renumber_captions()
         self.update_words_per_minute()
-        self.refresh_display(force_full_refresh=True)
+        self.refresh_from(caption.index)
 
     def merge_with_previous(self, caption: SRTCaption) -> None:
         """
@@ -1987,7 +2001,7 @@ class SRTEditor:
 
         self.renumber_captions()
         self.update_words_per_minute()
-        self.refresh_display(force_full_refresh=True)
+        self.refresh_from(previous_caption.index)
 
 
     def create_caption_card(self, caption: SRTCaption) -> ui.card:
