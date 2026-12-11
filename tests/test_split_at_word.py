@@ -21,6 +21,7 @@ class SplitAtWordTests(unittest.TestCase):
         self.editor.renumber_captions = lambda: None
         self.editor.update_words_per_minute = lambda: None
         self.editor.refresh_display = lambda **kw: None
+        self.editor.refresh_from = lambda *a: None
 
     def test_split_preserves_text_speaker_and_snapshot(self):
         self.assertTrue(self.editor.split_at_word(self.caption,1,self.caption.text))
