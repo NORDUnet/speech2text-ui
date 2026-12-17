@@ -307,14 +307,26 @@ class SRTEditor:
         self.mark_as_changed()
         self.update_beforeunload_state()
 
+    def _restore_captions(self, state: List[SRTCaption]) -> None:
+        """Make an undo/redo snapshot the current captions, all cards closed.
+
+        A snapshot is taken while a card is open, so one of its captions is
+        marked as selected. The editor's selection is cleared on restore, so
+        that mark must go too: a card drawn open without being the selection
+        has a Close button that cannot close it.
+        """
+        for caption in state:
+            caption.is_selected = False
+        self.captions = state
+        self.selected_caption = None
+
     def undo(self) -> None:
         """
         Undo the last action.
         """
         previous_state = self.undo_redo_manager.undo(self.captions)
         if previous_state is not None:
-            self.captions = previous_state
-            self.selected_caption = None
+            self._restore_captions(previous_state)
             self.renumber_captions()
             self.update_words_per_minute()
             self.refresh_from(1)
@@ -331,8 +343,7 @@ class SRTEditor:
         """
         next_state = self.undo_redo_manager.redo(self.captions)
         if next_state is not None:
-            self.captions = next_state
-            self.selected_caption = None
+            self._restore_captions(next_state)
             self.renumber_captions()
             self.update_words_per_minute()
             self.refresh_from(1)
@@ -1680,6 +1691,10 @@ class SRTEditor:
 
             first_index = caption.index
             self.captions.remove(caption)
+            # The open card was deleted: nothing is open any more.
+            if self.selected_caption is caption:
+                caption.is_selected = False
+                self.selected_caption = None
             self.renumber_captions()
             self.refresh_from(first_index)
         else:
@@ -1702,16 +1717,24 @@ class SRTEditor:
         if speaker:
             if str(speaker.value) not in self.speakers:
                 self.speakers.append(speaker.value)
-            self.selected_caption.speaker = speaker.value
+            # The speaker field belongs to this card, so it sets this
+            # caption's speaker, also if the editor's selection is elsewhere.
+            caption.speaker = speaker.value
 
         old_selected = self.selected_caption
 
-        if self.selected_caption:
+        if button and old_selected is not caption:
+            # Close on a card that is drawn open but is not the selection:
+            # close that card and leave the selection alone, so Close never
+            # opens a card.
+            caption.is_selected = False
+            old_selected = None
+        elif self.selected_caption == caption:
             self.selected_caption.is_selected = False
-
-        if self.selected_caption == caption:
             self.selected_caption = None
         else:
+            if self.selected_caption:
+                self.selected_caption.is_selected = False
             caption.is_selected = True
             self.selected_caption = caption
 
@@ -1998,6 +2021,13 @@ class SRTEditor:
 
         # Remove current caption
         self.captions.remove(caption)
+
+        # Its text now lives in the previous caption: keep that card open
+        # in its place, as merging with the next caption keeps this one open.
+        if self.selected_caption is caption:
+            caption.is_selected = False
+            previous_caption.is_selected = True
+            self.selected_caption = previous_caption
 
         self.renumber_captions()
         self.update_words_per_minute()
